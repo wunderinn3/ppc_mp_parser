@@ -64,6 +64,45 @@ CLI-инструмент для парсинга медиапланов из Goo
 
     python parse_mediaplan.py app --url "<GOOGLE_SHEETS_URL_WITH_GID>"
 
+    ---
+
+## Запуск через Docker (рекомендуется)
+
+Docker позволяет запускать парсер без установки Python и зависимостей.
+Требуется только установленный Docker и файл ключа сервисного аккаунта Google.
+
+### Сборка Docker-образа
+
+В корне проекта выполните:
+
+    docker build -t ppc-mp-parser .
+
+### Запуск контейнера
+
+Ключ сервисного аккаунта передаётся в контейнер как внешний файл.
+
+Пример запуска пользовательского режима:
+
+    docker run --rm \
+      -e GOOGLE_APPLICATION_CREDENTIALS=/secrets/service_account.json \
+      -v /path/to/service_account.json:/secrets/service_account.json:ro \
+      ppc-mp-parser \
+      user --url "<GOOGLE_SHEETS_URL_WITH_GID>"
+
+Пример запуска технического режима:
+
+    docker run --rm \
+      -e GOOGLE_APPLICATION_CREDENTIALS=/secrets/service_account.json \
+      -v /path/to/service_account.json:/secrets/service_account.json:ro \
+      ppc-mp-parser \
+      app --url "<GOOGLE_SHEETS_URL_WITH_GID>"
+
+### Примечания
+
+- Docker-образ содержит весь код и зависимости проекта
+- Файл `service_account.json` не должен храниться в репозитории
+- Переменная `GOOGLE_APPLICATION_CREDENTIALS` указывает путь к ключу внутри контейнера
+
 ---
 
 ## Формат поддерживаемых ссылок
