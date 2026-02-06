@@ -34,17 +34,15 @@ def format_items_as_user_text(items: list[dict]) -> str:
         geo = it.get("geo")
         budget = it.get("budget") or {}
         budget_text = _format_budget(budget.get("value"), budget.get("currency"))
-        extra = it.get("extra_notes")
 
         lines.append(f"▻ Рекламная система: {ad_system if ad_system else 'null'}")
         lines.append(f"  • Формат: {fmt if fmt else 'null'}")
         lines.append(f"  • Цель: {goal if goal else 'null'}")
         lines.append(f"  • Дата старта: {start_date if start_date else 'null'}")
         lines.append(f"  • Дата окончания: {end_date if end_date else 'null'}")
-        lines.append(f"  • ЦА: {audience if audience else 'null'}")
+        lines.append(f"  • Настройки: {audience if audience else 'null'}")
         lines.append(f"  • Гео: {geo if geo else 'null'}")
         lines.append(f"  • Бюджет: {budget_text}")
-        lines.append(f"  • Доп. вводные: {extra if extra else 'null'}")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
@@ -66,7 +64,6 @@ def to_user_items(full_out: dict) -> list[dict]:
                     "value": (it.get("budget") or {}).get("value"),
                     "currency": (it.get("budget") or {}).get("currency"),
                 },
-                "extra_notes": it.get("extra_notes"),
             }
         )
     return out
@@ -74,7 +71,34 @@ def to_user_items(full_out: dict) -> list[dict]:
 
 def to_app_items(full_out: dict) -> list[dict]:
     """
-    Technical projection: only required columns + debug (warnings/source).
+    Application projection: only primary fields per ad system.
+    """
+    items = full_out.get("items", [])
+    out: list[dict] = []
+    for it in items:
+        budget = it.get("budget") or {}
+        out.append(
+            {
+                "ad_system": it.get("ad_system"),
+                "goal": it.get("goal"),
+                "start_date": it.get("start_date"),
+                "end_date": it.get("end_date"),
+                "audience": it.get("audience"),
+                "geo": it.get("geo"),
+                "budget": {
+                    "value": budget.get("value"),
+                    "currency": budget.get("currency"),
+                },
+                "id_1": it.get("id_1"),
+                "id_2": it.get("id_2"),
+            }
+        )
+    return out
+
+
+def to_log_items(full_out: dict) -> list[dict]:
+    """
+    Technical projection: required columns + debug (warnings/source).
     """
     items = full_out.get("items", [])
     out: list[dict] = []
@@ -133,6 +157,17 @@ def run_app(url: str) -> None:
     data = load_sheet_values(spreadsheet_id, sheet_title, "A1:ZZ200")
     full_out = normalize_table_template(data["values"])
 
+    app = {"items": to_app_items(full_out)}
+    print(json.dumps(app, ensure_ascii=False, indent=2))
+
+
+def run_log(url: str) -> None:
+    spreadsheet_id, gid = parse_gsheets_url(url)
+    sheet_title = get_sheet_title_by_gid(spreadsheet_id, gid)
+
+    data = load_sheet_values(spreadsheet_id, sheet_title, "A1:ZZ200")
+    full_out = normalize_table_template(data["values"])
+
     tech = {
         "input": {
             "url": url,
@@ -140,7 +175,7 @@ def run_app(url: str) -> None:
             "gid": gid,
             "sheet_name": sheet_title,
         },
-        "items": to_app_items(full_out),
+        "items": to_log_items(full_out),
         "meta": full_out.get("meta", {}),
         "warnings": full_out.get("warnings", []),
     }
@@ -156,8 +191,11 @@ def main() -> None:
     p_user = sub.add_parser("user", help="Human-friendly output for specialists")
     p_user.add_argument("--url", required=True, help="Google Sheets URL with gid")
 
-    p_app = sub.add_parser("app", help="Technical JSON output for application/debugging")
+    p_app = sub.add_parser("app", help="Simplified JSON output for application")
     p_app.add_argument("--url", required=True, help="Google Sheets URL with gid")
+
+    p_log = sub.add_parser("log", help="Technical JSON output for debugging/logging")
+    p_log.add_argument("--url", required=True, help="Google Sheets URL with gid")
 
     args = parser.parse_args()
 
@@ -165,6 +203,8 @@ def main() -> None:
         run_user(args.url)
     elif args.cmd == "app":
         run_app(args.url)
+    elif args.cmd == "log":
+        run_log(args.url)
     else:
         raise RuntimeError("Unknown command")
 

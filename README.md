@@ -58,9 +58,15 @@ CLI-инструмент для парсинга медиапланов из Goo
 
     python parse_mediaplan.py user --url "<GOOGLE_SHEETS_URL_WITH_GID>"
 
-### Технический вывод (для приложения / дебага)
+### Технический вывод (лог / дебаг)
 
 Возвращает JSON со структурированными данными, техническими метаданными и источниками.
+
+    python parse_mediaplan.py log --url "<GOOGLE_SHEETS_URL_WITH_GID>"
+
+### Вывод для приложения (упрощённый)
+
+Возвращает JSON только с основными полями по каждой рекламной системе.
 
     python parse_mediaplan.py app --url "<GOOGLE_SHEETS_URL_WITH_GID>"
 
@@ -89,7 +95,15 @@ Docker позволяет запускать парсер без установ�
       ppc-mp-parser \
       user --url "<GOOGLE_SHEETS_URL_WITH_GID>"
 
-Пример запуска технического режима:
+Пример запуска режима логирования:
+
+    docker run --rm \
+      -e GOOGLE_APPLICATION_CREDENTIALS=/secrets/service_account.json \
+      -v /path/to/service_account.json:/secrets/service_account.json:ro \
+      ppc-mp-parser \
+      log --url "<GOOGLE_SHEETS_URL_WITH_GID>"
+
+Пример запуска режима для приложения:
 
     docker run --rm \
       -e GOOGLE_APPLICATION_CREDENTIALS=/secrets/service_account.json \
